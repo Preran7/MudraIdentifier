@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuchipudi Mudra Identifier</title>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: #333;
+        }
+        
+        header {
+            background: linear-gradient(90deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+        
+        .tagline {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        main {
+            flex: 1;
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        
+        .app-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 1.5rem;
+        }
+        
+        .camera-section {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .camera-header {
+            padding: 1.2rem;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .camera-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 1rem;
+        }
+        
+        .btn {
+            padding: 0.6rem 1.2rem;
+            border: none;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: #6a11cb;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5a0dbb;
+        }
+        
+        .btn-secondary {
+            background: #e9ecef;
+            color: #495057;
+        }
+        
+        .btn-secondary:hover {
+            background: #dee2e6;
+        }
+        
+        .camera-container {
+            position: relative;
+            height: 400px;
+            background: #000;
+        }
+        
+        #videoElement {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        #canvasElement {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .results-section {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .result-header {
+            margin-bottom: 1.5rem;
+        }
+        
+        .result-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid #6a11cb;
+        }
+        
+        .result-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #6a11cb;
+        }
+        
+        .result-meaning {
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            color: #495057;
+        }
+        
+        .result-confidence {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .confidence-bar {
+            flex: 1;
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .confidence-fill {
+            height: 100%;
+            background: #6a11cb;
+            border-radius: 4px;
+        }
+        
+        .mudra-info {
+            margin-top: 1.5rem;
+        }
+        
+        .mudra-tabs {
+            display: flex;
+            border-bottom: 1px solid #e9ecef;
+            margin-bottom: 1.5rem;
+        }
+        
+        .tab {
+            padding: 0.8rem 1.2rem;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            font-weight: 500;
+        }
+        
+        .tab.active {
+            border-bottom: 2px solid #6a11cb;
+            color: #6a11cb;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .mudra-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 1rem;
+        }
+        
+        .mudra-item {
+            background: white;
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .mudra-item:hover {
+            transform: translateY(-5px);
+        }
+        
+        .mudra-icon {
+            width: 60px;
+            height: 60px;
+            background: #f8f9fa;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 0.8rem;
+            font-size: 1.5rem;
+        }
+        
+        .mudra-name {
+            font-weight: 500;
+            margin-bottom: 0.3rem;
+        }
+        
+        .mudra-description {
+            font-size: 0.8rem;
+            color: #6c757d;
+        }
+        
+        .info-section {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+            padding: 1.5rem;
+            margin-top: 2rem;
+        }
+        
+        .info-header {
+            margin-bottom: 1.5rem;
+        }
+        
+        .info-content {
+            line-height: 1.6;
+        }
+        
+        .info-content h3 {
+            margin-top: 1.2rem;
+            margin-bottom: 0.5rem;
+            color: #6a11cb;
+        }
+        
+        .info-content ul {
+            padding-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        
+        .status-ready {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-detecting {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .status-success {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 2rem;
+            color: #6c757d;
+        }
+        
+        .no-results-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+        
+        .debug-info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            max-width: 200px;
+        }
+        
+        @media (max-width: 768px) {
+            .app-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                text-align: center;
+                gap: 1rem;
+            }
+            
+            .mudra-grid {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">🙏</div>
+                <div>
+                    <h1>Kuchipudi Mudra Identifier</h1>
+                    <div class="tagline">Preserving India's Classical Dance Heritage</div>
+                </div>
+            </div>
+            <div>
+                <div class="status-indicator status-ready" id="statusIndicator">
+                    <span>●</span> Ready
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <main>
+        <div class="app-container">
+            <section class="camera-section">
+                <div class="camera-header">
+                    <h2>Camera Input</h2>
+                    <p>Show your hand gesture to the camera</p>
+                    <div class="camera-controls">
+                        <button class="btn btn-primary" id="startBtn">
+                            <span>▶</span> Start Camera
+                        </button>
+                        <button class="btn btn-secondary" id="stopBtn" disabled>
+                            <span>■</span> Stop Camera
+                        </button>
+                    </div>
+                </div>
+                <div class="camera-container">
+                    <video id="videoElement" autoplay muted playsinline></video>
+                    <canvas id="canvasElement"></canvas>
+                    <div class="debug-info" id="debugInfo"></div>
+                </div>
+            </section>
+            
+            <section class="results-section">
+                <div class="result-header">
+                    <h2>Identification Results</h2>
+                    <p>Detected mudra will appear here</p>
+                </div>
+                
+                <div id="resultsContainer">
+                    <div class="no-results">
+                        <div class="no-results-icon">👐</div>
+                        <p>No mudra detected yet. Start your camera and show a hand gesture.</p>
+                    </div>
+                </div>
+                
+                <div class="mudra-info">
+                    <h3>Learn About Kuchipudi Mudras</h3>
+                    <div class="mudra-tabs">
+                        <div class="tab active" data-tab="common">Common Mudras</div>
+                        <div class="tab" data-tab="meanings">Meanings</div>
+                    </div>
+                    
+                    <div class="tab-content active" id="common">
+                        <div class="mudra-grid">
+                            <div class="mudra-item">
+                                <div class="mudra-icon">✋</div>
+                                <div class="mudra-name">Pataka</div>
+                                <div class="mudra-description">Flag gesture</div>
+                            </div>
+                            <div class="mudra-item">
+                                <div class="mudra-icon">✌️</div>
+                                <div class="mudra-name">Tripataka</div>
+                                <div class="mudra-description">Three fingers extended</div>
+                            </div>
+                            <div class="mudra-item">
+                                <div class="mudra-icon">🤟</div>
+                                <div class="mudra-name">Ardhapataka</div>
+                                <div class="mudra-description">Half flag</div>
+                            </div>
+                            <div class="mudra-item">
+                                <div class="mudra-icon">👌</div>
+                                <div class="mudra-name">Kartarimukha</div>
+                                <div class="mudra-description">Scissors</div>
+                            </div>
+                            <div class="mudra-item">
+                                <div class="mudra-icon">🤙</div>
+                                <div class="mudra-name">Mayura</div>
+                                <div class="mudra-description">Peacock</div>
+                            </div>
+                            <div class="mudra-item">
+                                <div class="mudra-icon">🤘</div>
+                                <div class="mudra-name">Ardhachandra</div>
+                                <div class="mudra-description">Half moon</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="tab-content" id="meanings">
+                        <div class="info-content">
+                            <p>In Kuchipudi dance, mudras are symbolic hand gestures that convey emotions, objects, or actions. Each mudra has a specific meaning and is an essential part of the dance vocabulary.</p>
+                            
+                            <h3>Symbolic Meanings</h3>
+                            <ul>
+                                <li><strong>Pataka</strong>: Represents a flag, cloud, forest, or blessing</li>
+                                <li><strong>Tripataka</strong>: Indicates crown, tree, or king</li>
+                                <li><strong>Ardhapataka</strong>: Symbolizes a leaf, knife, or tower</li>
+                                <li><strong>Kartarimukha</strong>: Depicts separation, opposition, or scissors</li>
+                                <li><strong>Mayura</strong>: Represents a peacock, bird, or creeper</li>
+                                <li><strong>Ardhachandra</strong>: Indicates the moon, river, or meditation</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+        
+        <section class="info-section">
+            <div class="info-header">
+                <h2>About Kuchipudi Dance</h2>
+            </div>
+            <div class="info-content">
+                <p>Kuchipudi is one of the eight major Indian classical dances. It originated in a village named Kuchipudi in the Indian state of Andhra Pradesh.</p>
+                
+                <h3>Key Features</h3>
+                <ul>
+                    <li>Combines fast rhythms with fluid body movements</li>
+                    <li>Emphasizes on expressive hand gestures (mudras)</li>
+                    <li>Includes both dance and drama components</li>
+                    <li>Known for its graceful movements and strong narrative storytelling</li>
+                </ul>
+                
+                <h3>Cultural Significance</h3>
+                <p>Kuchipudi traditionally performed Hindu religious tales, particularly from the Bhagavata Purana. The dance form has evolved over centuries but retains its spiritual essence and cultural importance.</p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Global variables
+        let video = document.getElementById('videoElement');
+        let canvasElement = document.getElementById('canvasElement');
+        let canvasCtx = canvasElement.getContext('2d');
+        let camera = null;
+        let hands = null;
+        let isDetecting = false;
+        let lastDetectionTime = 0;
+        let detectionInterval = 500; // ms between detections
+        
+        // Debug element
+        const debugInfo = document.getElementById('debugInfo');
+        
+        // Mudra definitions with meanings
+        const mudras = {
+            'Pataka': {
+                meaning: 'Flag gesture - represents flag, cloud, forest, or blessing',
+                description: 'All fingers extended, thumb bent'
+            },
+            'Tripataka': {
+                meaning: 'Three fingers extended - indicates crown, tree, or king',
+                description: 'Thumb bent, ring and little finger bent, index and middle extended'
+            },
+            'Ardhapataka': {
+                meaning: 'Half flag - symbolizes a leaf, knife, or tower',
+                description: 'Thumb bent, little finger bent, index, middle and ring extended'
+            },
+            'Kartarimukha': {
+                meaning: 'Scissors - depicts separation, opposition, or scissors',
+                description: 'Thumb and index finger bent to touch, other fingers extended'
+            },
+            'Mayura': {
+                meaning: 'Peacock - represents a peacock, bird, or creeper',
+                description: 'Thumb and little finger extended, other fingers bent'
+            },
+            'Ardhachandra': {
+                meaning: 'Half moon - indicates the moon, river, or meditation',
+                description: 'Thumb extended, other fingers bent'
+            }
+        };
+        
+        // Initialize MediaPipe Hands
+        function initializeHands() {
+            hands = new Hands({
+                locateFile: (file) => {
+                    return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+                }
+            });
+            
+            hands.setOptions({
+                maxNumHands: 2,
+                modelComplexity: 1,
+                minDetectionConfidence: 0.5,
+                minTrackingConfidence: 0.5
+            });
+            
+            hands.onResults(onResults);
+        }
+        
+        // Process hand detection results
+        function onResults(results) {
+            // Clear canvas
+            canvasCtx.save();
+            canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+            
+            // Draw the video frame
+            canvasCtx.drawImage(results.image, 0, 0, canvasElement.width, canvasElement.height);
+            
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                // Update status
+                updateStatus('detecting', 'Detecting hand gesture...');
+                
+                // Draw hand landmarks
+                for (const landmarks of results.multiHandLandmarks) {
+                    drawConnectors(canvasCtx, landmarks, HAND_CONNECTIONS, {color: '#00FF00', lineWidth: 2});
+                    drawLandmarks(canvasCtx, landmarks, {color: '#FF0000', lineWidth: 1});
+                }
+                
+                // Classify mudra with debouncing
+                const now = Date.now();
+                if (now - lastDetectionTime > detectionInterval) {
+                    classifyMudra(results.multiHandLandmarks);
+                    lastDetectionTime = now;
+                }
+            } else {
+                updateStatus('ready', 'No hand detected');
+                debugInfo.textContent = 'No hands detected';
+            }
+            
+            canvasCtx.restore();
+        }
+        
+        // Classify hand gesture as mudra
+        function classifyMudra(landmarks) {
+            // Get the first hand
+            const hand = landmarks[0];
+            
+            // Determine which fingers are extended
+            const fingerStates = getFingerStates(hand);
+            
+            // Debug info
+            debugInfo.innerHTML = `
+                Thumb: ${fingerStates.thumb ? '✓' : '✗'}<br>
+                Index: ${fingerStates.index ? '✓' : '✗'}<br>
+                Middle: ${fingerStates.middle ? '✓' : '✗'}<br>
+                Ring: ${fingerStates.ring ? '✓' : '✗'}<br>
+                Pinky: ${fingerStates.pinky ? '✓' : '✗'}
+            `;
+            
+            // Classification logic
+            let detectedMudra = null;
+            let confidence = 0;
+            
+            // Pataka: All fingers extended
+            if (fingerStates.thumb && fingerStates.index && fingerStates.middle && fingerStates.ring && fingerStates.pinky) {
+                detectedMudra = 'Pataka';
+                confidence = 0.9;
+            }
+            // Tripataka: Index and middle extended, thumb, ring and pinky bent
+            else if (!fingerStates.thumb && fingerStates.index && fingerStates.middle && !fingerStates.ring && !fingerStates.pinky) {
+                detectedMudra = 'Tripataka';
+                confidence = 0.85;
+            }
+            // Ardhapataka: Index, middle and ring extended, thumb and pinky bent
+            else if (!fingerStates.thumb && fingerStates.index && fingerStates.middle && fingerStates.ring && !fingerStates.pinky) {
+                detectedMudra = 'Ardhapataka';
+                confidence = 0.85;
+            }
+            // Kartarimukha: Index and thumb touching, other fingers extended
+            else if (fingerStates.thumb && !fingerStates.index && fingerStates.middle && fingerStates.ring && fingerStates.pinky) {
+                detectedMudra = 'Kartarimukha';
+                confidence = 0.8;
+            }
+            // Mayura: Thumb and pinky extended, other fingers bent
+            else if (fingerStates.thumb && !fingerStates.index && !fingerStates.middle && !fingerStates.ring && fingerStates.pinky) {
+                detectedMudra = 'Mayura';
+                confidence = 0.85;
+            }
+            // Ardhachandra: Only thumb extended
+            else if (fingerStates.thumb && !fingerStates.index && !fingerStates.middle && !fingerStates.ring && !fingerStates.pinky) {
+                detectedMudra = 'Ardhachandra';
+                confidence = 0.8;
+            }
+            
+            // Display result if confidence is high enough
+            if (detectedMudra && confidence > 0.7) {
+                displayResult(detectedMudra, confidence);
+                updateStatus('success', 'Mudra identified');
+            }
+        }
+        
+        // Determine if fingers are extended
+        function getFingerStates(landmarks) {
+            // Landmark indices for fingertips and joints
+            const fingerTips = [4, 8, 12, 16, 20]; // Thumb, Index, Middle, Ring, Pinky
+            const fingerPips = [3, 6, 10, 14, 18]; // Thumb, Index, Middle, Ring, Pinky
+            
+            const states = {
+                thumb: false,
+                index: false,
+                middle: false,
+                ring: false,
+                pinky: false
+            };
+            
+            // For thumb, compare x coordinates (different orientation)
+            if (landmarks[fingerTips[0]].x > landmarks[fingerPips[0]].x) {
+                states.thumb = true;
+            }
+            
+            // For other fingers, compare y coordinates
+            for (let i = 1; i < 5; i++) {
+                if (landmarks[fingerTips[i]].y < landmarks[fingerPips[i]].y) {
+                    if (i === 1) states.index = true;
+                    if (i === 2) states.middle = true;
+                    if (i === 3) states.ring = true;
+                    if (i === 4) states.pinky = true;
+                }
+            }
+            
+            return states;
+        }
+        
+        // Display mudra identification result
+        function displayResult(mudraName, confidence) {
+            const resultsContainer = document.getElementById('resultsContainer');
+            const mudra = mudras[mudraName];
+            
+            resultsContainer.innerHTML = `
+                <div class="result-card">
+                    <div class="result-title">${mudraName}</div>
+                    <div class="result-meaning">${mudra.meaning}</div>
+                    <div class="result-confidence">
+                        <span>Confidence:</span>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" style="width: ${confidence * 100}%"></div>
+                        </div>
+                        <span>${Math.round(confidence * 100)}%</span>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Update status indicator
+        function updateStatus(status, message) {
+            const indicator = document.getElementById('statusIndicator');
+            indicator.className = `status-indicator status-${status}`;
+            indicator.innerHTML = `<span>●</span> ${message}`;
+        }
+        
+        // Start camera
+        document.getElementById('startBtn').addEventListener('click', async () => {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+                
+                // Set canvas dimensions to match video
+                video.addEventListener('loadedmetadata', () => {
+                    canvasElement.width = video.videoWidth;
+                    canvasElement.height = video.videoHeight;
+                });
+                
+                // Initialize MediaPipe Hands if not already done
+                if (!hands) {
+                    initializeHands();
+                }
+                
+                // Create camera object
+                camera = new Camera(video, {
+                    onFrame: async () => {
+                        await hands.send({ image: video });
+                    },
+                    width: 640,
+                    height: 480
+                });
+                
+                camera.start();
+                isDetecting = true;
+                
+                // Update UI
+                document.getElementById('startBtn').disabled = true;
+                document.getElementById('stopBtn').disabled = false;
+                updateStatus('detecting', 'Camera started');
+            } catch (error) {
+                console.error('Error accessing camera:', error);
+                updateStatus('ready', 'Camera access denied');
+            }
+        });
+        
+        // Stop camera
+        document.getElementById('stopBtn').addEventListener('click', () => {
+            if (camera) {
+                camera.stop();
+            }
+            
+            if (video.srcObject) {
+                const tracks = video.srcObject.getTracks();
+                tracks.forEach(track => track.stop());
+            }
+            
+            isDetecting = false;
+            
+            // Clear canvas
+            canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+            
+            // Update UI
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            updateStatus('ready', 'Camera stopped');
+        });
+        
+        // Tab functionality
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                // Remove active class from all tabs and contents
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                // Add active class to clicked tab
+                tab.classList.add('active');
+                
+                // Show corresponding content
+                const tabId = tab.getAttribute('data-tab');
+                document.getElementById(tabId).classList.add('active');
+            });
+        });
+        
+        // Initialize on page load
+        window.addEventListener('load', () => {
+            updateStatus('ready', 'Ready to start');
+        });
+    </script>
+</body>
+</html>
